@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Feed">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Feed</title>
+<style>
+  :root{--bg:#09090b;--s1:#141417;--s2:#1f1f24;--tx:#f4f2ee;--mu:#8b8a90;--ac:#e8c48a;
+        --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+       padding-bottom:calc(72px + var(--bot))}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1200px;margin:0 auto}
+
+  header{position:sticky;top:0;z-index:5;padding:calc(10px + var(--top)) 16px 0;background:#09090bf2;
+         -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+  .count{font-size:34px;font-weight:200;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+  .bar{display:flex;align-items:center;gap:8px;margin-top:2px}
+  .sub{color:var(--mu);font-size:12px;flex:1;min-width:0}
+  .seg{display:flex;background:var(--s1);border-radius:20px;padding:2px;flex:none}
+  .seg button{border:0;background:none;color:var(--mu);font-size:11.5px;padding:5px 9px;border-radius:18px}
+  .seg button.on{background:var(--tx);color:#000;font-weight:600}
+  .tools{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .chips{display:flex;gap:18px;overflow-x:auto;flex:1;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{background:none;border:0;border-bottom:2px solid transparent;padding:8px 0;color:var(--mu);white-space:nowrap;font-size:14px}
+  .chip small{font-size:11px;opacity:.7;margin-left:3px}
+  .chip.on{color:var(--tx);border-color:var(--ac)}
+  .bar select{background:none;border:0;color:var(--mu);font-size:12px;width:92px;flex:none;text-align:right}
+  .bar .ic{background:none;border:0;color:var(--mu);font-size:19px;padding:4px;flex:none}
+  .spin{animation:spin 1s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .prog{height:2px;margin:0 -16px;overflow:hidden}
+  .prog.on{background:linear-gradient(90deg,transparent,var(--ac),transparent) 0 0/40% 100% no-repeat;animation:run 1.2s linear infinite}
+  @keyframes run{from{background-position:-70% 0}to{background-position:170% 0}}
+
+  #grid{display:grid;gap:26px;padding-top:6px}
+  .card{position:relative;min-width:0}
+  .card a{color:inherit;text-decoration:none;display:block}
+  .th{position:relative;aspect-ratio:16/9;background:var(--s1);overflow:hidden}
+  .th img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .3s,opacity .3s}
+  .card.seen img{filter:grayscale(1);opacity:.6}
+  .card.seen .t{color:var(--mu)}
+  .dur,.badge{position:absolute;bottom:8px;background:#000b;padding:2px 7px;border-radius:5px;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .dur{right:8px}.badge{left:8px;color:#ccc}
+  .info{padding:10px 16px 0}
+  .t{font-weight:500;font-size:15.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .m{color:var(--mu);font-size:12.5px;margin-top:4px}
+  .acts{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+  .acts button{background:#0009;border:0;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;padding:0}
+  .acts svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .acts .later.on{background:var(--ac)} .acts .later.on svg{stroke:#000;fill:#000}
+  .acts .seenbtn.on{background:var(--tx)} .acts .seenbtn.on svg{stroke:#000}
+  @media(min-width:640px){#grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));padding:12px 16px}.th{border-radius:14px}.info{padding:10px 2px 0}}
+
+  .empty{text-align:center;color:var(--mu);padding:70px 32px}
+  .page{padding:calc(18px + var(--top)) 16px 20px;max-width:560px;margin:0 auto}
+  h1{font-weight:200;font-size:32px;letter-spacing:-.5px;margin:0 0 18px}
+  h2{font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;margin:28px 0 8px}
+  .page input:not([type=file]),.page select{width:100%;background:var(--s1);border:0;border-radius:12px;padding:13px;font-size:16px;margin-bottom:8px}
+  .b{background:var(--tx);color:#000;border:0;border-radius:12px;padding:12px 18px;font-weight:600}
+  .b.g{background:var(--s2);color:var(--tx);font-weight:500}
+  .note{color:var(--mu);font-size:13px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--s2)}
+  .row .info2{min-width:0;flex:1;cursor:pointer}
+  .row .b{padding:7px 12px;font-size:13px}
+
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#09090bf2;border-top:1px solid var(--s2);
+      padding-bottom:var(--bot);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  nav button{flex:1;background:none;border:0;color:var(--mu);padding:16px 0;font-size:13px}
+  nav button.on{color:var(--tx);font-weight:600}
+  #toast{position:fixed;left:12px;right:12px;bottom:calc(68px + var(--bot));max-width:480px;margin:0 auto;background:var(--s2);
+         padding:12px 16px;border-radius:14px;display:none;z-index:9;justify-content:space-between;gap:12px;align-items:center}
+  #toast button{background:none;border:0;color:var(--ac);font-weight:600;flex:none}
+</style>
+</head>
+<body>
+<section id="feed" class="wrap">
+  <header>
+    <div class="head">
+      <div><div class="count" id="count">0</div></div>
+      <div class="seg" id="view">
+        <button data-v="new">Yeni</button><button data-v="all">Hepsi</button><button data-v="seen">İzlenen</button>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="sub" id="sub"></div>
+      <select id="sort" aria-label="Sıralama">
+        <option value="mix">Karışık</option><option value="new">En yeni</option>
+        <option value="pop">Popüler</option><option value="fav">Favori</option>
+      </select>
+      <button class="ic" id="refresh" aria-label="Yenile"><span>↻</span></button>
+    </div>
+    <div class="tools">
+      <div class="chips" id="cats"></div>
+    </div>
+    <div class="prog" id="prog"></div>
+  </header>
+  <div id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+  <div id="sentinel" style="height:1px"></div>
+</section>
+
+<section id="ch" class="page" hidden>
+  <h1>Kanallar</h1>
+  <input id="chIn" placeholder="@kullaniciadi veya kanal linki" autocapitalize="off" autocorrect="off">
+  <input id="chLim" type="number" min="0" inputmode="numeric" placeholder="Video limiti (boş = sınırsız)">
+  <button class="b" id="chAdd">Kanal ekle</button>
+  <p class="note">Limiti değiştirmek için kanala dokun. Limit yalnızca "Tümü" sekmesindeki listeyi etkiler, sayacı etkilemez.</p>
+  <div id="chList"></div>
+</section>
+
+<section id="set" class="page" hidden>
+  <h1>Ayarlar</h1>
+  <h2>YouTube Data API anahtarı</h2>
+  <input id="key" type="password" placeholder="API anahtarı" autocomplete="off">
+  <h2>Shorts</h2>
+  <select id="shMode">
+    <option value="sep">Ayrı sekmede topla</option>
+    <option value="hide">Tamamen gizle</option>
+    <option value="mix">Normal videolarla karışık</option>
+  </select>
+  <p class="note">Shorts sayılacak en uzun süre (saniye)</p>
+  <input id="shMax" type="number" min="10" max="600" inputmode="numeric">
+  <button class="b" id="save">Kaydet</button>
+
+  <h2>Arşiv</h2>
+  <p class="note">İzlenme sayılarını günceller, silinmiş videoları temizler.</p>
+  <button class="b g" id="rescan">Tüm arşivi yeniden tara</button>
+
+  <h2>Takeout izleme geçmişi (.html veya .json)</h2>
+  <input id="file" type="file" accept=".html,.htm,.json,text/html,application/json">
+  <p class="note" id="stat"></p>
+
+  <h2>Yedek</h2>
+  <button class="b g" id="exp">Yedek indir</button>
+  <p class="note">Yedeği geri yüklemek için dosyayı seç:</p>
+  <input id="imp" type="file" accept=".json,application/json">
+</section>
+
+<div id="toast"><span></span><button hidden>Geri al</button></div>
+<nav>
+  <button data-t="feed" class="on">Akış</button>
+  <button data-t="ch">Kanallar</button>
+  <button data-t="set">Ayarlar</button>
+</nav>
+
+<script>
+const MIN_SERIES = 3;   // bir başlık kalıbı en az kaç videoda geçerse "seri" sayılır
+const PAGE = 30;        // kaydırdıkça eklenen video sayısı
+const AUTO_GAP = 10*60*1000; // otomatik yenilemeler arası en az süre
+const $ = s => document.querySelector(s);
+const num = new Intl.NumberFormat('tr');
+function toast(msg, undo){
+  const t=$('#toast'), b=t.querySelector('button');
+  t.querySelector('span').textContent=msg; t.style.display='flex';
+  b.hidden=!undo; b.onclick=()=>{ t.style.display='none'; undo(); };
+  clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',4500);
+}
+
+const LS = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch{ return d; } },
+  set(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
+};
+const getKey = () => localStorage.ytkey || '';
+const cfg = () => ({shortsMode:'sep', shortsMax:180, sort:'mix', view:'new', ...LS.get('cfg',{})});
+const chans = () => LS.get('chans',[]);
+const saveChans = c => LS.set('chans',c);
+const limitOf = c => c.limit==null ? 0 : c.limit;
+
+// ---------- IndexedDB ----------
+let db;
+const open = () => new Promise((res,rej)=>{
+  const r = indexedDB.open('feed',1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('watched'); r.result.createObjectStore('videos'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const store = (s,m='readonly') => db.transaction(s,m).objectStore(s);
+const rq = r => new Promise((res,rej)=>{ r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const done = t => new Promise((res,rej)=>{ t.oncomplete=res; t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); });
+
+// ---------- YouTube API ----------
+async function api(path, params){
+  const key = getKey();
+  if(!key) throw new Error("Önce Ayarlar'a API anahtarını gir");
+  const u = new URL('https://www.googleapis.com/youtube/v3/'+path);
+  Object.entries({...params,key}).forEach(([k,v])=>u.searchParams.set(k,v));
+  const r = await fetch(u); const j = await r.json();
+  if(!r.ok){
+    const e = new Error(j.error?.message || r.status);
+    e.reason = j.error?.errors?.[0]?.reason || '';
+    if(e.reason==='quotaExceeded') e.message = 'Günlük kota doldu, yarın kaldığı yerden devam eder';
+    throw e;
+  }
+  return j;
+}
+async function resolveChannel(s){
+  s = s.trim();
+  if(!s) throw new Error('Kanal adı veya linki yaz');
+  let m = s.match(/UC[\w-]{22}/);
+  if(m){
+    const j = await api('channels',{part:'snippet',id:m[0]});
+    return {id:m[0], name:j.items?.[0]?.snippet.title || m[0]};
+  }
+  m = s.match(/@[\w.\-%]+/);
+  const h = m ? m[0] : '@'+s.replace(/^@/,'');
+  const j = await api('channels',{part:'snippet',forHandle:h});
+  if(!j.items?.length) throw new Error('Kanal bulunamadı: '+s);
+  return {id:j.items[0].id, name:j.items[0].snippet.title};
+}
+
+// ---------- biçimlendirme ----------
+const nf = new Intl.NumberFormat('tr',{notation:'compact',maximumFractionDigits:1});
+const ago = iso => { const d=(Date.now()-new Date(iso))/864e5;
+  if(d<1) return 'bugün'; if(d<30) return Math.floor(d)+' gün önce';
+  if(d<365) return Math.floor(d/30)+' ay önce'; return Math.floor(d/365)+' yıl önce'; };
+function parseDur(iso){
+  const m=/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso||''); if(!m) return 0;
+  return (+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0);
+}
+const fmtDur = s => { const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+  return (h ? h+':'+String(m).padStart(2,'0') : m)+':'+String(x).padStart(2,'0'); };
+
+// ---------- otomatik başlık kategorileme ----------
+const trl = s => s.toLocaleLowerCase('tr');
+const NOISE = new Set(['shorts','short','video','yeni','canlı','live','fragman','trailer','full','reklam','vlog']);
+const SPLIT = /\s*[|•·]\s*|\s*[:：]\s+|\s+[-–—]\s+/;
+
+function clean(s){
+  return s.replace(/https?:\/\/\S+/g,' ')
+    .replace(/[\[\(\{][^\]\)\}]*[\]\)\}]/g,' ')
+    .replace(/#\p{L}+/gu,' ')
+    .replace(/\b(bölüm|bolum|kısım|kisim|part|ep|episode|sezon|season|vol)\.?\s*#?\d+/gi,' ')
+    .replace(/\b\d+\s*\.?\s*(bölüm|bolum|kısım|kisim|part|sezon)\b/gi,' ')
+    .replace(/#\d+/g,' ')
+    .replace(/(^|\s)\d+[.)]?\s*$/,' ')
+    .replace(/^\d+[.)\-\s]+/,'')
+    .replace(/\s+/g,' ')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
+}
+function candidates(title, chName){
+  const ch = trl(chName||''), out = [], seen = new Set();
+  const add = (txt,kind) => {
+    const k = trl(txt);
+    if(k.length<3 || k.length>40 || /^\d+$/.test(k) || NOISE.has(k) || k===ch || seen.has(k)) return;
+    seen.add(k); out.push({k,txt,kind});
+  };
+  const parts = title.split(SPLIT);
+  parts.map(clean).filter(Boolean).forEach(s => add(s,'seg'));
+  const w = clean(parts[0]||'').split(' ');
+  if(w.length>3) add(w.slice(0,3).join(' '),'pre');
+  if(w.length>2) add(w.slice(0,2).join(' '),'pre');
+  return out;
+}
+function buildIndex(items){
+  const cnt = new Map(), disp = new Map();
+  for(const it of items){
+    if(!it.t) continue;
+    for(const c of candidates(it.t,it.c)){
+      cnt.set(c.k,(cnt.get(c.k)||0)+1);
+      if(!disp.has(c.k)) disp.set(c.k,c.txt);
+    }
+  }
+  return {cnt,disp,fav:new Map()};
+}
+function seriesOf(idx,title,chName){
+  for(const c of candidates(title,chName)){
+    if((idx.cnt.get(c.k)||0) >= (c.kind==='seg' ? MIN_SERIES : MIN_SERIES+2)) return c.k;
+  }
+  return '';
+}
+// ---------- geçmiş içe aktarma (HTML / JSON) ----------
+const ENT = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,(m,e)=>{
+  if(e[0]==='#'){ const n = e[1].toLowerCase()==='x' ? parseInt(e.slice(2),16) : parseInt(e.slice(1),10);
+    try{ return String.fromCodePoint(n); }catch{ return m; } }
+  return ENT[e.toLowerCase()] ?? m; });
+
+function stripCommonPrefix(list){ // JSON'da başlıkların başındaki "Watched " gibi ortak kısmı at
+  if(list.length<20) return;
+  let cut = '';
+  for(let k=1;k<=5;k++){
+    const m = new Map();
+    for(const it of list){ const p=it.t.split(' ').slice(0,k).join(' '); m.set(p,(m.get(p)||0)+1); }
+    let best='', bn=0; for(const [p,n] of m) if(n>bn){ best=p; bn=n; }
+    if(bn >= list.length*0.9) cut = best; else break;
+  }
+  if(cut) for(const it of list) if(it.t.startsWith(cut)) it.t = it.t.slice(cut.length).trim();
+}
+function parseHistory(text){
+  const map = new Map();
+  const f = text.trimStart()[0];
+  if(f==='[' || f==='{'){
+    try{
+      const arr = JSON.parse(text), recs = [];
+      for(const e of arr){
+        const m = /watch\?v=([A-Za-z0-9_-]{11})/.exec(e.titleUrl||''); if(!m) continue;
+        recs.push({id:m[1], t:e.title||'', c:e.subtitles?.[0]?.name||''});
+      }
+      stripCommonPrefix(recs);
+      for(const r of recs) if(!map.has(r.id)) map.set(r.id,{t:r.t,c:r.c,at:''});
+      return map;
+    }catch{}
+  }
+  const re = /watch\?v=([A-Za-z0-9_-]{11})[^"]*"[^>]*>([^<]*)<\/a>(?:\s*<br\s*\/?>\s*<a [^>]*>([^<]*)<\/a>)?/g;
+  let m;
+  while((m = re.exec(text))){
+    if(!map.has(m[1])) map.set(m[1],{t:decode(m[2]||''),c:decode(m[3]||''),at:''});
+  }
+  const loose = /watch\?v=([A-Za-z0-9_-]{11})/g; // yakalanamayan linkler: sadece ID
+  while((m = loose.exec(text))) if(!map.has(m[1])) map.set(m[1],{t:'',c:'',at:''});
+  return map;
+}
+async function importHistory(file){
+  const map = parseHistory(await file.text());
+  const t = db.transaction('watched','readwrite'); const st = t.objectStore('watched');
+  for(const [id,v] of map) st.put(v,id);
+  await done(t);
+  return map.size;
+}
+
+// ---------- arşiv eşitleme ----------
+// sync[kanal] = {full: arşiv tamamlandı mı, token: kaldığı sayfa, run: tarama numarası}
+async function getPage(c, token){
+  const p = {part:'snippet',playlistId:'UU'+c.id.slice(2),maxResults:50};
+  if(token) p.pageToken = token;
+  const j = await api('playlistItems',p);
+  const found = new Map();
+  for(const it of j.items||[]){
+    const s = it.snippet, id = s.resourceId?.videoId; if(!id) continue;
+    const th = s.thumbnails||{};
+    found.set(id,{id,title:s.title,thumb:(th.standard||th.high||th.medium||th.default||{}).url||'',
+                  ch:c.name,cid:c.id,pub:s.publishedAt});
+  }
+  const vids = [];
+  if(found.size){
+    const d = await api('videos',{part:'contentDetails,statistics',id:[...found.keys()].join(',')});
+    for(const it of d.items||[]){
+      const v = found.get(it.id); if(!v) continue;
+      v.dur = parseDur(it.contentDetails?.duration);
+      v.views = +(it.statistics?.viewCount||0);
+      if(v.dur) vids.push(v); // canlı/planlanmış yayınlar atlanır
+    }
+  }
+  return {ids:[...found.keys()], vids, next:j.nextPageToken||''};
+}
+async function putVideos(vids, run){
+  if(!vids.length) return 0;
+  const t = db.transaction('videos','readwrite'), st = t.objectStore('videos');
+  let added = 0;
+  for(const v of vids){
+    const r = st.get(v.id);
+    r.onsuccess = () => { if(!r.result) added++; st.put({...v, later:r.result?.later||false, seen:run}, v.id); };
+  }
+  await done(t); return added;
+}
+function saveSync(cid, s){ const all = LS.get('sync',{}); all[cid]=s; LS.set('sync',all); }
+
+async function syncChannel(c, progress){
+  let s = LS.get('sync',{})[c.id];
+  let added = 0;
+  if(s){ // önce yeni yüklenenler: bildiğimiz bir videoya gelene kadar
+    const known = new Set((await rq(store('videos').getAll())).filter(v=>v.cid===c.id).map(v=>v.id));
+    const fresh = []; let token = '';
+    do{
+      const p = await getPage(c, token);
+      fresh.push(...p.vids); token = p.next;
+      if(p.ids.some(id=>known.has(id))) break;
+    }while(token);
+    added += await putVideos(fresh, s.run); // yarıda kalırsa boşluk oluşmasın diye tek seferde
+  } else s = {full:false, token:'', run:Date.now()};
+
+  while(!s.full){ // arşivin kalanı: her sayfa hemen kaydedilir
+    let p;
+    try{ p = await getPage(c, s.token); }
+    catch(e){ if(e.reason==='invalidPageToken' && s.token){ s.token=''; continue; } throw e; }
+    added += await putVideos(p.vids, s.run);
+    s.token = p.next; s.full = !p.next; saveSync(c.id, s);
+    progress(p.vids.length);
+    if(s.full){ // artık listede olmayan (silinmiş/gizlenmiş) videoları temizle
+      const old = (await rq(store('videos').getAll())).filter(v=>v.cid===c.id && v.seen!==s.run);
+      const t = db.transaction('videos','readwrite'); old.forEach(v=>t.objectStore('videos').delete(v.id)); await done(t);
+    }
+  }
+  return added;
+}
+
+let syncing = false, again = false;
+async function sync(manual=false){
+  if(syncing){ again = true; return; }
+  const cs = chans();
+  if(!cs.length || !getKey()){ if(manual) toast(cs.length ? "Önce Ayarlar'a API anahtarını gir" : 'Önce kanal ekle'); return; }
+  syncing = true; setBusy(true);
+  let added = 0, scanned = 0, err = '';
+  try{
+    for(const c of cs){
+      $('#sub').textContent = `${c.name} taranıyor…`;
+      try{ added += await syncChannel(c, n=>{ scanned+=n; $('#sub').textContent = `${c.name} · ${num.format(scanned)} video alındı`; }); }
+      catch(e){ err = `${c.name}: ${e.message}`; if(e.reason==='quotaExceeded'){ err=e.message; break; } }
+    }
+    LS.set('lastSync',Date.now());
+  } finally { syncing = false; setBusy(false); }
+  await reload();
+  if(err) toast('Hata · '+err);
+  else if(manual || added) toast(added ? `${num.format(added)} yeni video eklendi` : 'Yeni video yok');
+  if(again){ again = false; sync(); }
+}
+function setBusy(on){ $('#prog').classList.toggle('on',on); $('#refresh span').classList.toggle('spin',on); }
+function autoSync(){ if(Date.now()-LS.get('lastSync',0) > AUTO_GAP) sync(); }
+
+// ---------- akış ----------
+const state = {cat:'', shown:PAGE, seed:Date.now()%4294967296};
+const DATA = {videos:[], watched:new Set(), idx:null, list:[]};
+
+const rng = s => () => { s = (s*1664525+1013904223)>>>0; return s/4294967296; };
+function groupByChannel(arr){
+  const by = new Map();
+  for(const v of arr){ if(!by.has(v.cid)) by.set(v.cid,[]); by.get(v.cid).push(v); }
+  for(const a of by.values()) a.sort((x,y)=>y.pub.localeCompare(x.pub));
+  return by;
+}
+function applyLimit(arr,lim){
+  const out = [];
+  for(const [cid,a] of groupByChannel(arr)){ const n = lim.get(cid); out.push(...(n>0 ? a.slice(0,n) : a)); }
+  return out;
+}
+function mixed(arr){
+  const r = rng(state.seed), groups = [...groupByChannel(arr).values()];
+  for(let i=groups.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [groups[i],groups[j]]=[groups[j],groups[i]]; }
+  const out = [];
+  for(let i=0;;i++){ let any=false; for(const g of groups) if(g[i]){ out.push(g[i]); any=true; } if(!any) break; }
+  return out;
+}
+async function reload(){
+  const tx = db.transaction(['watched','videos']);
+  const [keys,vals,vids] = await Promise.all([
+    rq(tx.objectStore('watched').getAllKeys()), rq(tx.objectStore('watched').getAll()), rq(tx.objectStore('videos').getAll())]);
+  const ws = new Set(keys);
+  const idx = buildIndex(vals.map(x=>({t:x.t,c:x.c})).concat(vids.filter(v=>!ws.has(v.id)).map(v=>({t:v.title,c:v.ch}))));
+  const series = new Map();
+  for(const x of vals){ if(!x.t) continue; const k=seriesOf(idx,x.t,x.c); if(k) idx.fav.set(k,(idx.fav.get(k)||0)+1); }
+  for(const v of vids) series.set(v.id, seriesOf(idx,v.title,v.ch));
+  Object.assign(DATA,{videos:vids, watched:ws, idx, series});
+  render();
+}
+
+// Seçili görünüme göre videoları süzer ve sayaçları yazar
+function compute(){
+  const cf = cfg(), {idx,watched} = DATA;
+  const ids = new Set(chans().map(c=>c.id));
+  let all = DATA.videos.filter(v=>ids.has(v.cid));
+  for(const v of all){
+    v.short = v.dur <= cf.shortsMax;
+    v.cat = (v.short && cf.shortsMode==='sep') ? '__shorts' : DATA.series.get(v.id);
+  }
+  if(cf.shortsMode==='hide') all = all.filter(v=>!v.short);
+  const unseen = all.filter(v=>!watched.has(v.id));
+  const vids = cf.view==='new' ? unseen : cf.view==='seen' ? all.filter(v=>watched.has(v.id)) : all;
+
+  const big = cf.view==='new' ? unseen.length : vids.length;
+  $('#count').textContent = num.format(big);
+  if(!syncing){
+    const label = {new:'izlenmemiş video', all:'video', seen:'izlenmiş video'}[cf.view];
+    const s = LS.get('sync',{}), partial = chans().some(c=>!s[c.id]?.full);
+    $('#sub').textContent = label + (cf.view==='new' ? ` · toplam ${num.format(all.length)}` : '') + (partial && ids.size ? ' · arşiv henüz tamamlanmadı' : '');
+  }
+  return {cf, vids};
+}
+
+function render(){
+  const {cf,vids} = compute(), {idx} = DATA;
+  const lim = new Map(chans().map(c=>[c.id,limitOf(c)]));
+  const later = vids.filter(v=>v.later);
+  const main = cf.view==='new' ? vids.filter(v=>!v.later) : vids;
+
+  const cnt = new Map(); let allN=0, shortN=0, otherN=0;
+  for(const v of main){
+    if(v.cat==='__shorts') shortN++;
+    else { allN++; if(v.cat) cnt.set(v.cat,(cnt.get(v.cat)||0)+1); else otherN++; }
+  }
+  const catList = [...cnt.keys()].sort((a,b)=>((idx.fav.get(b)||0)-(idx.fav.get(a)||0)) || cnt.get(b)-cnt.get(a));
+  const chips = [['','Tümü',allN],['__later','Sonra izle',later.length]];
+  if(cf.shortsMode==='sep') chips.push(['__shorts','Shorts',shortN]);
+  catList.forEach(k=>chips.push([k,idx.disp.get(k),cnt.get(k)]));
+  if(otherN) chips.push(['__other','Diğer',otherN]);
+  if(!chips.some(c=>c[0]===state.cat)) state.cat = '';
+  const cb = $('#cats'), x = cb.scrollLeft; cb.textContent = '';
+  for(const [k,name,n] of chips){
+    const b = document.createElement('button'), s = document.createElement('small');
+    b.className = 'chip'+(k===state.cat?' on':''); b.dataset.c = k; b.textContent = name; s.textContent = num.format(n);
+    b.append(s); cb.append(b);
+  }
+  cb.scrollLeft = x;
+
+  let list;
+  if(state.cat==='__later') list = later.slice();
+  else if(state.cat==='') list = applyLimit(main.filter(v=>v.cat!=='__shorts'),lim);
+  else if(state.cat==='__other') list = main.filter(v=>v.cat==='');
+  else list = main.filter(v=>v.cat===state.cat);
+
+  if(cf.sort==='new') list.sort((a,b)=>b.pub.localeCompare(a.pub));
+  else if(cf.sort==='pop') list.sort((a,b)=>(b.views||0)-(a.views||0));
+  else if(cf.sort==='fav') list.sort((a,b)=>((idx.fav.get(b.cat)||0)-(idx.fav.get(a.cat)||0)) || b.pub.localeCompare(a.pub));
+  else list = mixed(list);
+
+  DATA.list = list;
+  $('#grid').textContent = '';
+  more(state.shown);
+  const e = $('#empty'); e.hidden = list.length>0;
+  e.textContent = !getKey() ? "Başlamak için Ayarlar'a API anahtarını gir." : !chans().length ? 'Kanallar sekmesinden ilk kanalını ekle.'
+    : cf.view==='seen' ? 'Bu kanallardan henüz izlenmiş video yok.' : 'Burada gösterilecek video yok.';
+}
+function more(upTo){
+  const grid = $('#grid');
+  grid.append(...DATA.list.slice(grid.children.length, upTo).map(card));
+}
+
+const ICON = {
+  later:'<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
+  seen:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+function card(v){
+  const el = document.createElement('article'); el.className='card'; el._v=v;
+  el.innerHTML = `<a class="open" target="_blank" rel="noopener"><div class="th"><img loading="lazy" alt=""><span class="badge">İzlendi</span><span class="dur"></span></div><div class="info"><div class="t"></div><div class="m"></div></div></a><div class="acts"><button class="later" aria-label="Sonra izle">${ICON.later}</button><button class="seenbtn" aria-label="İzlendi işaretle">${ICON.seen}</button></div>`;
+  el.querySelector('a').href = 'https://www.youtube.com/watch?v='+v.id;
+  el.querySelector('img').src = v.thumb;
+  el.querySelector('.dur').textContent = fmtDur(v.dur);
+  el.querySelector('.t').textContent = v.title;
+  el.querySelector('.m').textContent = [v.ch, nf.format(v.views||0)+' görüntüleme', ago(v.pub)].join(' · ');
+  paint(el);
+  return el;
+}
+function paint(el){
+  const v = el._v, seen = DATA.watched.has(v.id);
+  el.classList.toggle('seen',seen);
+  el.querySelector('.badge').hidden = !seen;
+  el.querySelector('.seenbtn').classList.toggle('on',seen);
+  el.querySelector('.later').classList.toggle('on',!!v.later);
+}
+
+// İzlendi durumunu değiştirir; record verilirse (geri alma) eski kayıt korunur
+async function setSeen(v, on, record){
+  const t = db.transaction('watched','readwrite'), st = t.objectStore('watched');
+  let prev;
+  const r = st.get(v.id);
+  r.onsuccess = () => { prev = r.result; if(on) st.put(record || prev || {t:v.title,c:v.ch,at:new Date().toISOString()}, v.id); else st.delete(v.id); };
+  await done(t);
+  on ? DATA.watched.add(v.id) : DATA.watched.delete(v.id);
+  return prev;
+}
+async function setLater(v,val){
+  const rec = await rq(store('videos').get(v.id)); if(!rec) return;
+  rec.later = val;
+  const t = db.transaction('videos','readwrite'); t.objectStore('videos').put(rec,v.id); await done(t);
+  v.later = val;
+}
+// Kart görünümden çıkmalıysa listeyi yeniden çizer (kaydırma yeri korunur)
+function refreshCard(el){
+  const view = cfg().view;
+  paint(el); compute();
+  const seen = DATA.watched.has(el._v.id);
+  if((view==='new' && seen) || (view==='seen' && !seen)) redraw();
+}
+function redraw(){ state.shown = Math.max(PAGE,$('#grid').children.length); const y = scrollY; render(); scrollTo(0,y); }
+
+$('#grid').addEventListener('click', async e => {
+  const el = e.target.closest('.card'); if(!el) return;
+  const v = el._v;
+  if(e.target.closest('.seenbtn')){
+    const on = !DATA.watched.has(v.id), prev = await setSeen(v,on);
+    refreshCard(el);
+    toast(on?'İzlendi olarak işaretlendi':'İzlenmedi olarak işaretlendi', async()=>{ await setSeen(v,!on,prev); redraw(); });
+  } else if(e.target.closest('.later')){
+    await setLater(v,!v.later); toast(v.later?'Sonra izle listesine eklendi':'Listeden çıkarıldı'); redraw();
+  } else if(e.target.closest('.open')){
+    if(DATA.watched.has(v.id)) return;
+    await setSeen(v,true);
+    setTimeout(()=>{ refreshCard(el); toast('İzlendi olarak işaretlendi', async()=>{ await setSeen(v,false); redraw(); }); },600);
+  }
+});
+new IntersectionObserver(([x]) => {
+  if(x.isIntersecting && !$('#feed').hidden && $('#grid').children.length < DATA.list.length){
+    state.shown = $('#grid').children.length + PAGE; more(state.shown);
+  }
+},{rootMargin:'800px'}).observe($('#sentinel'));
+
+const restart = () => { state.shown = PAGE; render(); scrollTo(0,0); };
+$('#cats').addEventListener('click', e => { const c=e.target.closest('.chip'); if(c){ state.cat=c.dataset.c; restart(); } });
+function paintView(){ document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg().view)); }
+$('#view').addEventListener('click', e => { const b=e.target.closest('button'); if(b){ LS.set('cfg',{...cfg(),view:b.dataset.v}); paintView(); restart(); } });
+$('#refresh').onclick = () => { state.seed = Date.now()%4294967296; restart(); sync(true).catch(e=>toast(e.message)); };
+$('#sort').onchange = e => { LS.set('cfg',{...cfg(),sort:e.target.value}); restart(); };
+
+// ---------- kanallar ----------
+function renderChans(){
+  const cs = chans(); const box = $('#chList'); box.textContent = '';
+  cs.forEach((c,i) => {
+    const row = document.createElement('div'); row.className='row';
+    const l = document.createElement('div'); l.className='info2';
+    const name = document.createElement('div'), sub = document.createElement('div'); sub.className='note';
+    const lim = limitOf(c), mine = DATA.videos.filter(v=>v.cid===c.id);
+    name.textContent = c.name;
+    sub.textContent = `${num.format(mine.filter(v=>!DATA.watched.has(v.id)).length)} izlenmemiş / ${num.format(mine.length)} video` + (lim ? ` · limit ${lim}` : '');
+    l.append(name,sub);
+    l.onclick = () => {
+      const n = prompt('Bu kanaldan "Tümü" listesinde en fazla kaç video? (0 = sınırsız)', lim);
+      if(n===null) return;
+      const x = parseInt(n,10); if(isNaN(x)||x<0) return toast('Geçersiz sayı');
+      c.limit = x; saveChans(cs); renderChans(); render();
+    };
+    const b = document.createElement('button'); b.className='b g'; b.textContent='Sil';
+    b.onclick = () => {
+      if(!confirm(c.name+' silinsin mi?')) return;
+      cs.splice(i,1); saveChans(cs);
+      const s = LS.get('sync',{}); delete s[c.id]; LS.set('sync',s);
+      renderChans(); render();
+    };
+    row.append(l,b); box.append(row);
+  });
+}
+$('#chAdd').onclick = async () => {
+  const btn = $('#chAdd'); btn.disabled = true;
+  try{
+    const c = await resolveChannel($('#chIn').value);
+    const n = $('#chLim').value.trim();
+    if(n!=='') c.limit = Math.max(0,parseInt(n,10)||0);
+    const cs = chans(); if(!cs.some(x=>x.id===c.id)) cs.push(c);
+    saveChans(cs); $('#chIn').value=''; $('#chLim').value='';
+    renderChans(); toast(c.name+' eklendi, videoları alınıyor');
+    sync().then(renderChans);
+  }catch(e){ toast(e.message); }
+  finally{ btn.disabled = false; }
+};
+
+// ---------- ayarlar / yedek ----------
+async function updateStat(){
+  const keys = await rq(store('watched').getAllKeys());
+  $('#stat').textContent = `Veritabanında ${num.format(keys.length)} izlenmiş video var`;
+}
+$('#save').onclick = () => {
+  localStorage.ytkey = $('#key').value.trim();
+  LS.set('cfg',{...cfg(), shortsMode:$('#shMode').value, shortsMax:Math.max(10,+$('#shMax').value||180)});
+  toast('Kaydedildi'); render(); sync();
+};
+$('#rescan').onclick = () => { LS.set('sync',{}); toast('Arşiv yeniden taranıyor'); sync(true); };
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  $('#stat').textContent = 'İçe aktarılıyor, biraz sürebilir...';
+  try{ const n = await importHistory(f); toast(num.format(n)+' benzersiz video okundu'); }
+  catch(err){ toast('Hata: '+err.message); }
+  updateStat(); reload();
+};
+$('#exp').onclick = async () => {
+  const tx = db.transaction(['watched','videos']);
+  const [keys,vals,vids] = await Promise.all([
+    rq(tx.objectStore('watched').getAllKeys()), rq(tx.objectStore('watched').getAll()), rq(tx.objectStore('videos').getAll())]);
+  const c = cfg();
+  const data = {app:'feed-backup', v:1, watched:keys.map((k,i)=>[k,vals[i]]), later:vids.filter(v=>v.later),
+                chans:chans(), cfg:{shortsMode:c.shortsMode,shortsMax:c.shortsMax,sort:c.sort}};
+  const name = 'feed-yedek-'+new Date().toISOString().slice(0,10)+'.json';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('#imp').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(d.app!=='feed-backup') throw new Error('Bu bir yedek dosyası değil');
+    const t = db.transaction(['watched','videos'],'readwrite');
+    d.watched.forEach(([k,v]) => t.objectStore('watched').put(v,k));
+    (d.later||[]).forEach(v => t.objectStore('videos').put(v,v.id));
+    await done(t);
+    saveChans(d.chans||[]); LS.set('cfg',{...cfg(),...(d.cfg||{})}); LS.set('sync',{}); LS.set('lastSync',0);
+    location.reload();
+  }catch(err){ toast('Hata: '+err.message); }
+};
+
+// ---------- sekmeler ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['feed','ch','set'].forEach(id => $('#'+id).hidden = id!==b.dataset.t);
+  if(b.dataset.t==='set') updateStat();
+  if(b.dataset.t==='ch') renderChans();
+  if(b.dataset.t==='feed') render();
+  scrollTo(0,0);
+});
+
+// ---------- başlat ----------
+(async () => {
+  db = await open();
+  if(navigator.storage?.persist) navigator.storage.persist();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const c = cfg();
+  $('#key').value = getKey(); $('#shMode').value = c.shortsMode; $('#shMax').value = c.shortsMax; $('#sort').value = c.sort;
+  paintView(); await reload(); renderChans(); autoSync();
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) autoSync(); });
+})();
+</script>
+</body>
+</html>
